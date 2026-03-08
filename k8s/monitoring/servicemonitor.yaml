@@ -1,0 +1,19 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ai-retrieval-api
+  namespace: ai-retrieval
+  labels:
+    release: monitoring
+spec:
+  selector:
+    matchLabels:
+      app: ai-retrieval-api
+  endpoints:
+    - port: "80"
+      targetPort: 8000
+      path: /metrics
+      interval: 15s
+  namespaceSelector:
+    matchNames:
+      - ai-retrieval

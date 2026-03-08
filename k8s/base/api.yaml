@@ -1,0 +1,84 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-retrieval-api
+  namespace: ai-retrieval
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: ai-retrieval-api
+  template:
+    metadata:
+      labels:
+        app: ai-retrieval-api
+    spec:
+      containers:
+        - name: api
+          image: ai-retrieval-platform-api:latest
+          imagePullPolicy: Never  # Use local image in k3d
+          ports:
+            - containerPort: 8000
+          env:
+            - name: LLM_PROVIDER
+              value: "ollama"
+            - name: OLLAMA_BASE_URL
+              value: "http://host.k3d.internal:11434"
+            - name: OLLAMA_MODEL
+              value: "llama3.2:3b"
+            - name: QDRANT_HOST
+              value: "qdrant.ai-retrieval.svc.cluster.local"
+            - name: QDRANT_PORT
+              value: "6333"
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+            limits:
+              memory: "1Gi"
+              cpu: "1000m"
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: 8000
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: 8000
+            initialDelaySeconds: 45
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-retrieval-api
+  namespace: ai-retrieval
+spec:
+  selector:
+    app: ai-retrieval-api
+  ports:
+    - port: 80
+      targetPort: 8000
+  type: ClusterIP
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: ai-retrieval-api-hpa
+  namespace: ai-retrieval
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: ai-retrieval-api
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

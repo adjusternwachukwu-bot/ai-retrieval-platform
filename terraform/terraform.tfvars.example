@@ -1,0 +1,5 @@
+# Copy to terraform.tfvars and fill in your values
+do_token   = "your-digitalocean-api-token"
+region     = "nyc1"
+node_size  = "s-2vcpu-4gb"
+node_count = 2
