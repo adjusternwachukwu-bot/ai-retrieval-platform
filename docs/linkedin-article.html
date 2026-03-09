@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>LinkedIn Article — AI Infrastructure Platform</title>
+<style>
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    max-width: 700px;
+    margin: 60px auto;
+    padding: 0 20px;
+    line-height: 1.8;
+    color: #1a1a1a;
+    background: #fff;
+    font-size: 17px;
+  }
+  h1 { font-size: 28px; margin-bottom: 30px; line-height: 1.3; }
+  h2 { font-size: 21px; margin-top: 35px; margin-bottom: 10px; }
+  p { margin-bottom: 16px; }
+  ul { margin-bottom: 16px; padding-left: 24px; }
+  li { margin-bottom: 6px; }
+  hr { border: none; border-top: 1px solid #ddd; margin: 30px 0; }
+  em { color: #555; }
+  a { color: #0066cc; }
+  .tag { color: #0066cc; font-size: 15px; }
+</style>
+</head>
+<body>
+
+<h1>I Built a Production AI Infrastructure Platform From Scratch. Here's What I Learned.</h1>
+
+<p>Most AI projects stop at "it works on my laptop." I wanted to go further.</p>
+
+<p>I built a complete AI Retrieval Platform — from the Python API to Kubernetes orchestration to cloud infrastructure provisioning — using the same tools and patterns that production AI systems run on.</p>
+
+<p>Here's the stack, the architecture, and the lessons that broke things along the way.</p>
+
+<hr>
+
+<h2>What It Does</h2>
+
+<p>Users send questions through a REST API. The system retrieves relevant documents from a vector database using semantic similarity search, then generates an AI-powered answer grounded in those documents.</p>
+
+<p>This pattern is called Retrieval Augmented Generation (RAG), and it's how most enterprise AI systems deliver accurate, source-backed responses instead of hallucinated guesses.</p>
+
+<h2>The Stack</h2>
+
+<ul>
+  <li><strong>Python 3.12 + FastAPI</strong> for the async API layer</li>
+  <li><strong>Qdrant</strong> as the vector database for semantic search</li>
+  <li><strong>sentence-transformers</strong> for generating document embeddings</li>
+  <li><strong>Ollama</strong> for local LLM inference (with OpenAI as a cloud fallback)</li>
+  <li><strong>Docker</strong> for containerization with multi-stage builds</li>
+  <li><strong>Kubernetes</strong> for orchestration with autoscaling</li>
+  <li><strong>Terraform</strong> for cloud infrastructure as code on DigitalOcean</li>
+  <li><strong>Prometheus + Grafana</strong> for monitoring and observability</li>
+</ul>
+
+<h2>How It Works</h2>
+
+<p>1. Documents are ingested through the API, chunked into segments, embedded into 384-dimensional vectors, and stored in Qdrant.</p>
+
+<p>2. When a user asks a question, the query is embedded with the same model, and cosine similarity finds the most relevant document chunks.</p>
+
+<p>3. Those chunks are assembled into context and sent to the LLM alongside the user's question. The model generates an answer strictly from the provided context.</p>
+
+<p>4. The response includes the AI answer, the source documents with relevance scores, and token usage metadata.</p>
+
+<h2>The Infrastructure</h2>
+
+<p>The API runs as a Kubernetes Deployment with 2 replicas and a Horizontal Pod Autoscaler that scales to 5 pods when CPU hits 70%. Qdrant runs as a StatefulSet with persistent storage so vector data survives pod restarts.</p>
+
+<p>Terraform provisions the cloud environment: a managed Kubernetes cluster with autoscaling nodes, a VPC for network isolation, a container registry, and firewall rules.</p>
+
+<p>Prometheus scrapes application metrics every 15 seconds. Grafana provides dashboards for request latency, pod health, and cluster resources.</p>
+
+<h2>What Broke (and What I Learned)</h2>
+
+<p><strong>Health checks failed silently.</strong> The Qdrant container doesn't ship with curl or wget. My Docker Compose health check was failing every time, but the error was invisible. I switched to a raw TCP check using bash built-ins. Lesson: never assume containers have standard tools.</p>
+
+<p><strong>Local Kubernetes ran out of resources.</strong> Running Docker Compose alongside a k3d cluster on a Mac mini put 10+ containers on 8GB of RAM. kubectl commands started timing out. Lesson: local K8s shares resources with everything — plan accordingly.</p>
+
+<p><strong>Model names are not obvious.</strong> The LLM config said <code>llama3.2</code> but Ollama needed <code>llama3.2:3b</code>. A silent 404 deep in the RAG pipeline. Lesson: always verify exact model identifiers from the runtime.</p>
+
+<p><strong>The embedding model loaded four times.</strong> Two workers per pod, two pods — four copies of a 100MB model in memory. It worked, but it's wasteful. A shared model server or sidecar would be the production fix.</p>
+
+<h2>Why This Matters</h2>
+
+<p>Infrastructure engineering is where AI stops being a demo and starts being a product. Building this system taught me that:</p>
+
+<ul>
+  <li>Containers are not VMs. Build for ephemerality.</li>
+  <li>Health checks are the difference between a healthy cluster and a broken one that looks healthy.</li>
+  <li>Observability is not a nice-to-have. Without Prometheus metrics, I was debugging blind.</li>
+  <li>Infrastructure as Code eliminates "it works on my cluster" problems.</li>
+</ul>
+
+<p>The repo is public: <a href="https://github.com/adjusternwachukwu-bot/ai-retrieval-platform">github.com/adjusternwachukwu-bot/ai-retrieval-platform</a></p>
+
+<hr>
+
+<p><em>Building at the intersection of AI and infrastructure. Open to Senior AI Infrastructure and DevOps roles.</em></p>
+
+<p class="tag">#AIEngineering #DevOps #Kubernetes #Python #Infrastructure #MachineLearning #CloudComputing</p>
+
+</body>
+</html>
